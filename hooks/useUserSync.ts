@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { dataService } from '@/lib/data-service';
-import { supabase } from '@/lib/supabase';
 
 export function useUserSync() {
   const { user } = useAuthStore();
@@ -22,7 +21,6 @@ export function useUserSync() {
           id: user.id,
           username: user.username || user.email?.split('@')[0] || '',
           email: user.email,
-          created_at: user.createdAt,
         });
 
         console.log('User record created in database');

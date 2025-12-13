@@ -10,8 +10,7 @@ type ModalName =
   | 'logout'
   | 'editTransaction';
 
-// Используем конкретный тип для транзакции
-import { Transaction } from '@/store/useTransactionStore';
+import type { Transaction } from '@/types';
 
 interface ModalData {
   transaction?: Transaction;

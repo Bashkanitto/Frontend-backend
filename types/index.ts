@@ -38,7 +38,7 @@ export type CurrencyType = 'USD' | 'EUR' | 'KZT';
 export type Language = 'en' | 'ru' | 'kk';
 export type TimePeriod = 'week' | 'month' | 'year' | 'all';
 export type SortField = 'date' | 'amount';
-type SortOrder = 'asc' | 'desc';
+export type SortOrder = 'asc' | 'desc';
 export type DateFilterType = 'all' | 'week' | 'month' | 'year';
 
 // Form types

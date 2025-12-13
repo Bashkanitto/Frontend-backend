@@ -52,7 +52,6 @@ export async function POST(req: Request) {
           id: user.id,
           username: user.user_metadata?.username || username,
           email: user.email!,
-          created_at: user.created_at,
         });
       }
     } catch (dbError) {

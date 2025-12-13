@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { dataService } from '@/lib/data-service';
-import type { Transaction, TransactionType } from '@/types';
+import type { Transaction } from '@/types';
 
 interface TransactionState {
   transactionUpdated: boolean;
@@ -11,6 +11,7 @@ interface TransactionState {
   ) => Promise<void>;
   updateTransaction: (
     id: string,
+    userId: string,
     transaction: Partial<Transaction>
   ) => Promise<void>;
   deleteTransaction: (id: string, userId: string) => Promise<void>;
@@ -47,9 +48,9 @@ export const useTransactionStore = create<TransactionState>()(
       }
     },
 
-    updateTransaction: async (id, updatedData) => {
+    updateTransaction: async (id, userId, updatedData) => {
       try {
-        await dataService.updateTransaction(id, updatedData);
+        await dataService.updateTransaction(id, userId, updatedData);
 
         set((state) => ({
           transactionUpdated: !state.transactionUpdated,

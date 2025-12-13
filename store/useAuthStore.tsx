@@ -1,7 +1,5 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { dataService } from '@/lib/data-service';
-import type { User } from '@/types';
 
 export interface User {
   id: string;

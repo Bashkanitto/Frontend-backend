@@ -23,7 +23,6 @@ export async function POST(req: Request) {
         id: user.id,
         username: user.user_metadata?.username || user.email?.split('@')[0] || '',
         email: user.email!,
-        created_at: user.created_at,
       });
     }
   } catch (dbError) {

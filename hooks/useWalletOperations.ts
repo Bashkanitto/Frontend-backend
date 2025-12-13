@@ -70,7 +70,7 @@ export function useWalletOperations() {
       const walletTransactions = transactions.filter(tx => tx.walletId === id);
 
       for (const transaction of walletTransactions) {
-        await dataService.deleteTransaction(transaction.id);
+        await dataService.deleteTransaction(transaction.id, user.id);
       }
 
       // Then delete the wallet

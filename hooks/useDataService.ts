@@ -4,7 +4,7 @@ import { dataService } from '@/lib/data-service';
 import type { Category, Wallet, Transaction } from '@/types';
 
 // Generic hook for data fetching with loading and error states
-function useDataFetcher<T>(
+function useDataFetcher<T extends { id: string | number }>(
   fetcher: (userId: string) => Promise<T[]>,
   dependencies: any[] = []
 ) {
@@ -24,7 +24,7 @@ function useDataFetcher<T>(
       setLoading(true);
       setError(null);
       const result = await fetcher(user.id);
-      setData(dataService.deduplicateById(result));
+      setData(dataService.deduplicateById(result) as T[]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch data');
       setData([]);

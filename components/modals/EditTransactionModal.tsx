@@ -137,7 +137,7 @@ export default function EditTransactionModal({
       }
     }
 
-    updateTransaction(transaction.id, {
+    updateTransaction(transaction.id, user!.id, {
       type,
       amount: parseFloat(amount),
       comment,

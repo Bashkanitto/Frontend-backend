@@ -123,16 +123,7 @@ export default function TransactionsPage() {
     );
   };
 
-  const getCategoryInfo = (categoryId?: string) => {
-    if (!categoryId)
-      return { name: 'Income', icon: getWalletIconComponent('Wallet') };
-    const category = categories.find((c) => c.id === categoryId);
-    return {
-      name: category?.name || 'Unknown',
-      icon: getCategoryIconComponent(category?.icon || 'ShoppingCart'),
-    };
-  };
-
+  
   const getWalletInfo = (walletId: number) => {
     const wallet = wallets.find((w) => w.id === walletId);
     return {
@@ -276,9 +267,13 @@ export default function TransactionsPage() {
                 </Card>
               );
             } else {
-              const categoryInfo = getCategoryInfo(transaction.categoryId);
+              const category = categories.find((c) => c.id === transaction.categoryId);
               const walletInfo = getWalletInfo(transaction.walletId);
-              const CategoryIconComponent = categoryInfo.icon;
+
+              // Use category icon if exists, otherwise use wallet icon
+              const IconComponent = category
+                ? getCategoryIconComponent(category.icon)
+                : walletInfo.icon;
 
               return (
                 <Card
@@ -288,10 +283,10 @@ export default function TransactionsPage() {
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-secondary">
-                      <CategoryIconComponent className="w-6 h-6 text-red-500" />
+                      <IconComponent className="w-6 h-6 text-red-500" />
                     </div>
                     <div>
-                      <div className="font-semibold">{categoryInfo.name}</div>
+                      <div className="font-semibold">{category?.name || 'Expense'}</div>
                       <div className="text-sm text-muted-foreground">
                         Expense • {walletInfo.name}
                       </div>

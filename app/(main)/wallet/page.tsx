@@ -5,11 +5,12 @@ import { useSettingsStore } from '@/store/useSettingsStore';
 import { useModalStore } from '@/store/useModalStore';
 import { useWallets } from '@/hooks/useWallets';
 import { useTransactions } from '@/hooks/useTransactions';
+import { useCategories } from '@/hooks/useCategories';
 import { WalletEditCard } from '@/components/WalletEditCard';
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/currencyUtils';
 import { useSearchParams } from 'next/navigation';
-import { formatDateTime, getWalletIconComponent } from '@/lib/utils';
+import { formatDateTime, getCategoryIconComponent, getWalletIconComponent } from '@/lib/utils';
 
 export default function WalletPage() {
   const { user } = useAuthStore();
@@ -20,6 +21,7 @@ export default function WalletPage() {
 
   const { wallets, refetch: refetchWallets } = useWallets();
   const { transactions } = useTransactions();
+  const { categories } = useCategories();
 
   const handleUpdate = () => {
     refetchWallets();
@@ -98,39 +100,45 @@ export default function WalletPage() {
                   </Card>
                 );
               } else {
-                return (
-                  <Card
-                    key={transaction.id}
-                    className="p-5 flex items-center justify-between hover:shadow-md transition-shadow cursor-pointer"
-                    onClick={() =>
-                      openModal('editTransaction', { transaction })
-                    }
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-secondary">
-                        <WalletIconComponent className="w-6 h-6 text-red-500" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-lg">
-                          {transaction.comment || 'Expense'}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          Expense • {walletInfo.name}
-                        </div>
-                      </div>
-                    </div>
+              const category = categories.find((c) => c.id === transaction.categoryId);
+              // Use category icon if exists, otherwise use wallet icon
+              const IconComponent = category
+                ? getCategoryIconComponent(category.icon)
+                : walletInfo.icon;
 
-                    <div className="text-right">
-                      <div className="font-bold text-lg text-red-500">
-                        -{formatCurrency(transaction.amount, currency)}
+              return (
+                <Card
+                  key={transaction.id}
+                  className="p-5 flex items-center justify-between hover:shadow-md transition-shadow cursor-pointer"
+                  onClick={() =>
+                    openModal('editTransaction', { transaction })
+                  }
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-secondary">
+                      <IconComponent className="w-6 h-6 text-red-500" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-lg">
+                        {category?.name || 'Expense'}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {formatDateTime(transaction.date)}
+                        Expense • {walletInfo.name}
                       </div>
                     </div>
-                  </Card>
-                );
-              }
+                  </div>
+
+                  <div className="text-right">
+                    <div className="font-bold text-lg text-red-500">
+                      -{formatCurrency(transaction.amount, currency)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {formatDateTime(transaction.date)}
+                    </div>
+                  </div>
+                </Card>
+              );
+            }
             })}
 
             {recentTransactions.length === 0 && (

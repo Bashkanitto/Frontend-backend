@@ -16,7 +16,7 @@ interface UnifiedStoreState {
   triggerUpdate: () => void;
 }
 
-export const useUnifiedStore = create<UnifiedStoreState>((set, get) => ({
+export const useUnifiedStore = create<UnifiedStoreState>((set) => ({
   transactionUpdated: false,
 
   createTransaction: async (transactionData) => {
