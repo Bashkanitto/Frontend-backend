@@ -1,5 +1,6 @@
 import localFont from 'next/font/local';
 import '@/app/globals.css';
+import { AuthProvider } from '@/components/AuthProvider';
 
 const inter = localFont({
   src: [
@@ -35,10 +36,11 @@ export default function AuthLayout({
   return (
     <html lang="en" className={inter.className}>
       <body>
-        <main className="w-full h-screen flex justify-center items-center bg-gray-100">
-          {children}
-        </main>{' '}
-        {/* Без сайдбаров, хедеров и всего остального */}
+        <AuthProvider>
+          <main className="w-full h-screen flex justify-center items-center bg-gray-100">
+            {children}
+          </main>
+        </AuthProvider>
       </body>
     </html>
   );

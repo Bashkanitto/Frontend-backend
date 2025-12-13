@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { translations } from '@/lib/translations';
+import { validateEmail, generateTestEmail } from '@/lib/enhanced-utils';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,9 +25,8 @@ export default function SignUpPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const validateEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  };
+  // Add test email suggestions for development
+  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,14 +122,39 @@ export default function SignUpPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder={t.email}
+                placeholder="john.doe@gmail.com"
                 value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  setShowEmailSuggestions(false);
+                }}
+                onFocus={() => !formData.email && setShowEmailSuggestions(true)}
                 className="pl-10"
               />
             </div>
+            {showEmailSuggestions && (
+              <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-xs text-blue-700 mb-1">Valid email examples:</p>
+                <div className="flex flex-wrap gap-1">
+                  {generateTestEmail().slice(0, 3).map((email, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, email });
+                        setShowEmailSuggestions(false);
+                      }}
+                      className="text-xs bg-white border border-blue-300 px-2 py-1 rounded hover:bg-blue-100 transition-colors"
+                    >
+                      {email}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Must be a real email address (test emails won't work)
+            </p>
           </div>
 
           <div className="space-y-2">

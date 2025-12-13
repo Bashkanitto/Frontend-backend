@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserCategories, getUserWallets, getUserTransactions } from '@/lib/userDataSupabase';
+import { dataService } from '@/lib/data-service';
 import { formatCurrency } from '@/lib/currencyUtils';
 import { translations } from '@/lib/translations';
 import {
@@ -109,9 +109,9 @@ export default function StatisticsPage() {
       try {
         const [userTransactions, userCategories, userWallets] =
           await Promise.all([
-            getUserTransactions(user.id),
-            getUserCategories(user.id),
-            getUserWallets(user.id),
+            dataService.getTransactions(user.id),
+            dataService.getCategories(user.id),
+            dataService.getWallets(user.id),
           ]);
 
         setTransactions(userTransactions);

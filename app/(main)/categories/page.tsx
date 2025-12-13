@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { getUserCategories, Category } from '@/lib/userData';
+import { dataService } from '@/lib/data-service';
+import type { Category } from '@/types';
 import { CategoryEditForm } from '@/components/CategoryEditForm';
 import { useSearchParams } from 'next/navigation';
 
@@ -14,15 +15,18 @@ export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
-    if (user?.id) {
-      const userCategories = getUserCategories(user.id);
-      setCategories(userCategories);
-    }
+    const loadCategories = async () => {
+      if (user?.id) {
+        const userCategories = await dataService.getCategories(user.id);
+        setCategories(userCategories);
+      }
+    };
+    loadCategories();
   }, [user]);
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     if (user?.id) {
-      const userCategories = getUserCategories(user.id);
+      const userCategories = await dataService.getCategories(user.id);
       setCategories(userCategories);
     }
   };

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { getUserWallets, Wallet } from '@/lib/userDataSupabase';
+import { dataService } from '@/lib/data-service';
+import type { Wallet } from '@/types';
 
 export function useWallets() {
   const { user } = useAuthStore();
@@ -18,7 +19,7 @@ export function useWallets() {
     try {
       setLoading(true);
       setError(null);
-      const userWallets = await getUserWallets(user.id);
+      const userWallets = await dataService.getWallets(user.id);
       setWallets(userWallets);
     } catch (err) {
       setError('Failed to fetch wallets');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -39,6 +39,11 @@ export default function TransactionsPage() {
   const { transactions } = useTransactions();
   const { categories } = useCategories();
   const { wallets } = useWallets();
+
+  // Ensure auth store is properly initialized
+  if (!user) {
+    return <div>Loading...</div>;
+  }
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');

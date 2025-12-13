@@ -1,19 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-
-export type TransactionType = 'expense' | 'income';
-
-export interface Transaction {
-  id: string;
-  type: TransactionType;
-  amount: number;
-  comment: string;
-  walletId: number;
-  categoryId?: string;
-  date: string;
-  userId: string;
-}
+import { dataService } from '@/lib/data-service';
+import type { Transaction, TransactionType } from '@/types';
 
 interface TransactionState {
   transactionUpdated: boolean;
@@ -34,17 +23,14 @@ export const useTransactionStore = create<TransactionState>()(
 
     addTransaction: async (transaction) => {
       try {
-        // Import transactionService dynamically to avoid circular dependencies
-        const { transactionService } = await import('@/lib/supabaseServices');
-
-        await transactionService.createTransaction({
+        await dataService.createTransaction({
           type: transaction.type,
           amount: transaction.amount,
           comment: transaction.comment,
-          wallet_id: transaction.walletId,
-          category_id: transaction.categoryId,
+          walletId: transaction.walletId,
+          categoryId: transaction.categoryId,
           date: transaction.date || new Date().toISOString().split('T')[0],
-          user_id: transaction.userId,
+          userId: transaction.userId,
         });
 
         set((state) => ({
@@ -63,26 +49,7 @@ export const useTransactionStore = create<TransactionState>()(
 
     updateTransaction: async (id, updatedData) => {
       try {
-        const { transactionService } = await import('@/lib/supabaseServices');
-
-        // Get user ID from somewhere - this is a limitation of the new architecture
-        // Consider passing userId as a parameter or getting it from auth store
-        const userId = updatedData.userId || '';
-
-        const updateData: Record<string, unknown> = {};
-        if (updatedData.type) updateData.type = updatedData.type;
-        if (updatedData.amount !== undefined)
-          updateData.amount = updatedData.amount;
-        if (updatedData.comment !== undefined)
-          updateData.comment = updatedData.comment;
-        if (updatedData.walletId !== undefined)
-          updateData.wallet_id = updatedData.walletId;
-        if (updatedData.categoryId !== undefined)
-          updateData.category_id = updatedData.categoryId;
-        if (updatedData.date !== undefined)
-          updateData.date = updatedData.date;
-
-        await transactionService.updateTransaction(id, userId, updateData);
+        await dataService.updateTransaction(id, updatedData);
 
         set((state) => ({
           transactionUpdated: !state.transactionUpdated,
@@ -94,8 +61,7 @@ export const useTransactionStore = create<TransactionState>()(
 
     deleteTransaction: async (id, userId) => {
       try {
-        const { transactionService } = await import('@/lib/supabaseServices');
-        await transactionService.deleteTransaction(id, userId);
+        await dataService.deleteTransaction(id, userId);
 
         set((state) => ({
           transactionUpdated: !state.transactionUpdated,

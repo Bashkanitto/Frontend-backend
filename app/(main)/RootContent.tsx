@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { AuthProvider } from '@/components/AuthProvider';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
@@ -13,13 +14,13 @@ export default function RootContent({
   children: React.ReactNode;
 }) {
   const themeMode = useSettingsStore((state) => state.themeMode);
-  const { checkAuth } = useAuthStore();
+  const { initializeAuth } = useAuthStore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    checkAuth();
-  }, [checkAuth]);
+    initializeAuth();
+  }, [initializeAuth]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -60,13 +61,15 @@ export default function RootContent({
   }
 
   return (
-    <div className="flex w-full h-screen bg-background">
-      <Sidebar />
-      <div className="flex flex-col flex-1 h-full pt-5">
-        <Header />
-        <Modal />
-        <main className="flex-1 p-6 overflow-y-auto">{children}</main>
+    <AuthProvider>
+      <div className="flex w-full h-screen bg-background">
+        <Sidebar />
+        <div className="flex flex-col flex-1 h-full pt-5">
+          <Header />
+          <Modal />
+          <main className="flex-1 p-6 overflow-y-auto">{children}</main>
+        </div>
       </div>
-    </div>
+    </AuthProvider>
   );
 }

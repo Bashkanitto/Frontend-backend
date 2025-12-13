@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useTransactionStore, Transaction } from '@/store/useTransactionStore';
+import { useTransactionStore } from '@/store/useTransactionStore';
+import type { Transaction } from '@/types';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserWallets, getUserCategories } from '@/lib/userDataSupabase';
+import { dataService } from '@/lib/data-service';
 import { translations } from '@/lib/translations';
 import { currencySymbols } from '@/lib/currencyUtils';
 import { formatCurrency } from '@/lib/currencyUtils';
@@ -67,8 +68,8 @@ export default function EditTransactionModal({
     const loadData = async () => {
       try {
         const [userWallets, userCategories] = await Promise.all([
-          getUserWallets(user.id),
-          getUserCategories(user.id)
+          dataService.getWallets(user.id),
+          dataService.getCategories(user.id)
         ]);
         setWallets(userWallets);
         setCategories(userCategories);

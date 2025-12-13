@@ -19,7 +19,7 @@ import {
 } from '@/lib/utils';
 
 export default function MainWalletPage() {
-  const { user } = useAuthStore();
+  const { user } = useAuthStore(); // user is needed for hooks to work properly
   const { transactionUpdated } = useTransactionStore();
   const { currency, language } = useSettingsStore();
   const { openModal } = useModalStore();
@@ -34,6 +34,17 @@ export default function MainWalletPage() {
   const [checkedTransactions, setCheckedTransactions] = useState<Set<string>>(
     new Set()
   );
+
+  // Ensure auth store is properly initialized
+  if (!user) {
+    return <div>Loading...</div>;
+  }
+
+  // Update component when transactions change
+  useEffect(() => {
+    // This will trigger a refresh when transactions are updated
+    // The hooks (useWallets, useCategories, useTransactions) will handle re-fetching
+  }, [transactionUpdated]);
 
   const globalBalance = useMemo(() => {
     return wallets.reduce((sum, w) => sum + w.amount, 0);

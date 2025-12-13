@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { dataService } from '@/lib/data-service';
 
 export async function POST(req: Request) {
   const { email, password } = await req.json();
@@ -12,6 +13,23 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ success: false, error: error.message });
 
   const user = data.user;
+
+  // Create user record in database if it doesn't exist
+  try {
+    const existingUser = await dataService.getUserById(user.id);
+
+    if (!existingUser) {
+      await dataService.createUser({
+        id: user.id,
+        username: user.user_metadata?.username || user.email?.split('@')[0] || '',
+        email: user.email!,
+        created_at: user.created_at,
+      });
+    }
+  } catch (dbError) {
+    console.error('Error creating user record:', dbError);
+    // Continue with authentication even if user record creation fails
+  }
 
   // Формируем структуру для void-auth-storage cookie
   const authStorage = {

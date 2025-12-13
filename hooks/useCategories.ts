@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { getUserCategories, Category } from '@/lib/userDataSupabase';
+import { dataService } from '@/lib/data-service';
+import type { Category } from '@/types';
 
 export function useCategories() {
   const { user } = useAuthStore();
@@ -18,7 +19,7 @@ export function useCategories() {
     try {
       setLoading(true);
       setError(null);
-      const userCategories = await getUserCategories(user.id);
+      const userCategories = await dataService.getCategories(user.id);
       setCategories(userCategories);
     } catch (err) {
       setError('Failed to fetch categories');

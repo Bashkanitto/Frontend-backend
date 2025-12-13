@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { addUserCategory } from '@/lib/userData';
+import { dataService } from '@/lib/data-service';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { translations } from '@/lib/translations';
 import { Button } from '@/components/ui/button';
@@ -75,11 +75,15 @@ export default function AddCategoryModal() {
   // Получаем компонент иконки из карты
   const IconComponent = iconMap[selectedIcon] || ShoppingCart;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !categoryName) return;
 
-    addUserCategory(user.id, categoryName, selectedIcon);
+    await dataService.createCategory({
+      name: categoryName,
+      icon: selectedIcon,
+      userId: user.id
+    });
     closeModal('addCategory');
     setCategoryName('');
     setSelectedIcon('ShoppingCart');

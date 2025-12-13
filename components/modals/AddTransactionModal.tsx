@@ -5,7 +5,7 @@ import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserWallets, getUserCategories } from '@/lib/userDataSupabase';
+import { dataService } from '@/lib/data-service';
 import { translations } from '@/lib/translations';
 import { currencySymbols } from '@/lib/currencyUtils';
 import { formatCurrency } from '@/lib/currencyUtils';
@@ -40,18 +40,16 @@ export default function AddTransactionModal() {
   );
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [wallets, setWallets] = useState<ReturnType<typeof getUserWallets>>([]);
-  const [categories, setCategories] = useState<
-    ReturnType<typeof getUserCategories>
-  >([]);
+  const [wallets, setWallets] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
 
   // Загружаем актуальные данные
   useEffect(() => {
     const loadData = async () => {
       if (user) {
         try {
-          const userWallets = await getUserWallets(user.id);
-          const userCategories = await getUserCategories(user.id);
+          const userWallets = await dataService.getWallets(user.id);
+          const userCategories = await dataService.getCategories(user.id);
           setWallets(userWallets);
           setCategories(userCategories);
 
@@ -107,19 +105,7 @@ export default function AddTransactionModal() {
       return;
     }
 
-    // Проверка баланса для расходов
-    if (type === 'expense') {
-      const wallet = wallets.find((w) => w.id === parseInt(selectedWallet));
-      const amountNum = parseFloat(amount);
-
-      if (wallet && wallet.amount < amountNum) {
-        setError(
-          `Insufficient funds. Wallet balance: ${currencySymbols[currency]}${wallet.amount.toLocaleString()}`
-        );
-        setLoading(false);
-        return;
-      }
-    }
+    // Проверка баланса для расходов теперь происходит на уровне dataService
 
     try {
       // Добавляем транзакцию

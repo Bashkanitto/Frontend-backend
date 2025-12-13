@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { userService } from '@/lib/supabaseServices';
+import { dataService } from '@/lib/data-service';
+import type { User } from '@/types';
 
 export interface User {
   id: string;
@@ -23,6 +24,7 @@ interface AuthState {
   ) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   checkAuth: () => void;
+  initializeAuth: () => void;
 }
 
 // Cookie storage that syncs with localStorage
@@ -53,36 +55,28 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
 
-      register: async (username: string, email: string) => {
+      register: async (username: string, email: string, password: string) => {
         try {
-          // Check if user already exists by email or username
-          const existingUserByEmail = await userService.getUserByEmail(email);
-          if (existingUserByEmail) {
-            return { success: false, error: 'Email already registered' };
-          }
-
-          const existingUserByUsername =
-            await userService.getUserByUsername(username);
-          if (existingUserByUsername) {
-            return { success: false, error: 'Username already taken' };
-          }
-
-          const newUser = await userService.createUser({
-            id: Date.now().toString(),
-            username,
-            email,
+          const response = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              username,
+              email,
+              password,
+            }),
           });
 
-          const user: User = {
-            id: newUser.id,
-            username: newUser.username,
-            email: newUser.email,
-            createdAt: newUser.created_at,
-          };
+          const result = await response.json();
 
-          set({ user, isAuthenticated: true });
-
-          return { success: true };
+          if (result.success) {
+            // Auth state will be set by cookie persistence
+            return { success: true };
+          } else {
+            return { success: false, error: result.error || 'Registration failed' };
+          }
         } catch (error) {
           console.error('Registration error:', error);
           return { success: false, error: 'Registration failed' };
@@ -91,44 +85,25 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (emailOrUsername: string, password: string) => {
         try {
-          // Try to find user by email first, then by username
-          let user = await userService.getUserByEmail(emailOrUsername);
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: emailOrUsername,
+              password,
+            }),
+          });
 
-          if (!user) {
-            user = await userService.getUserByUsername(emailOrUsername);
+          const result = await response.json();
+
+          if (result.success) {
+            // Auth state will be set by cookie persistence
+            return { success: true };
+          } else {
+            return { success: false, error: result.error || 'Login failed' };
           }
-
-          if (!user) {
-            return { success: false, error: 'User not found' };
-          }
-
-          // Note: In a real application, you should use Supabase Auth
-          // For now, we'll use a simple password verification
-          // This is a placeholder - implement proper authentication
-          const { supabase } = await import('@/lib/supabase');
-          const { data: authData, error: authError } =
-            await supabase.auth.signInWithPassword({
-              email: user.email,
-              password: password,
-            });
-
-          if (authError) {
-            // For demo purposes, allow any password
-            // Remove this in production and use proper Supabase Auth
-            console.warn(
-              'Authentication not properly set up, allowing login for demo'
-            );
-          }
-
-          const userObj: User = {
-            id: user.id,
-            username: user.username,
-            email: user.email,
-            createdAt: user.created_at,
-          };
-
-          set({ user: userObj, isAuthenticated: true });
-          return { success: true };
         } catch (error) {
           console.error('Login error:', error);
           return { success: false, error: 'Login failed' };
@@ -137,12 +112,53 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         set({ user: null, isAuthenticated: false });
+        // Clear auth cookies
+        document.cookie = 'sb-access-token=; path=/; max-age=0; sameSite=strict';
+        document.cookie = 'sb-refresh-token=; path=/; max-age=0; sameSite=strict';
+        document.cookie = 'void-auth-storage=; path=/; max-age=0; sameSite=strict';
+        localStorage.removeItem('void-auth-storage');
       },
 
       checkAuth: () => {
         const state = get();
         if (state.user && !state.isAuthenticated) {
           set({ isAuthenticated: true });
+        }
+      },
+
+      initializeAuth: () => {
+        // Try to initialize auth state from cookies/localStorage
+        if (typeof document !== 'undefined') {
+          try {
+            // Check for cookie first
+            const cookieValue = cookieStorage.getItem('void-auth-storage');
+            if (cookieValue) {
+              const authData = JSON.parse(cookieValue);
+              if (authData.state?.user && authData.state.isAuthenticated) {
+                set({
+                  user: authData.state.user,
+                  isAuthenticated: true,
+                });
+                return;
+              }
+            }
+
+            // Fallback to localStorage
+            const localValue = localStorage.getItem('void-auth-storage');
+            if (localValue) {
+              const authData = JSON.parse(localValue);
+              if (authData.state?.user && authData.state.isAuthenticated) {
+                set({
+                  user: authData.state.user,
+                  isAuthenticated: true,
+                });
+                // Sync to cookie
+                cookieStorage.setItem('void-auth-storage', localValue);
+              }
+            }
+          } catch (error) {
+            console.error('Error initializing auth state:', error);
+          }
         }
       },
     }),

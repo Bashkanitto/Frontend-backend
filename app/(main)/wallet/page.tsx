@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useModalStore } from '@/store/useModalStore';
@@ -8,7 +7,7 @@ import { useWallets } from '@/hooks/useWallets';
 import { useTransactions } from '@/hooks/useTransactions';
 import { WalletEditCard } from '@/components/WalletEditCard';
 import { Card } from '@/components/ui/card';
-import { formatCurrency, currencySymbols } from '@/lib/currencyUtils';
+import { formatCurrency } from '@/lib/currencyUtils';
 import { useSearchParams } from 'next/navigation';
 import { formatDateTime, getWalletIconComponent } from '@/lib/utils';
 
@@ -50,7 +49,6 @@ export default function WalletPage() {
               key={wallet.id}
               wallet={wallet}
               iconName={wallet.icon}
-              currencySymbol={currencySymbols[currency as keyof typeof currencySymbols]}
               isOpen={wallet.id.toString() === openWalletId}
               onUpdate={handleUpdate}
             />

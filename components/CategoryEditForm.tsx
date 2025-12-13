@@ -2,11 +2,8 @@
 
 import { useState, ComponentType } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import {
-  updateUserCategory,
-  deleteUserCategory,
-  Category,
-} from '@/lib/userData';
+import { dataService } from '@/lib/data-service';
+import type { Category } from '@/types';
 import {
   ShoppingCart,
   Bus,
@@ -104,7 +101,10 @@ export function CategoryEditForm({
     if (!user?.id) return;
 
     setIsEditing(false);
-    updateUserCategory(user.id, category.id, name, selectedIcon);
+    await dataService.updateCategory(category.id, user!.id, {
+      name,
+      icon: selectedIcon
+    });
     onUpdate();
   };
 
@@ -112,7 +112,7 @@ export function CategoryEditForm({
     if (!user?.id) return;
 
     setIsEditing(false);
-    deleteUserCategory(user.id, category.id);
+    await dataService.deleteCategory(category.id, user.id);
     onUpdate();
   };
 

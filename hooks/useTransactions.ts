@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { Transaction } from '@/store/useTransactionStore';
-import { transactionService } from '@/lib/supabaseServices';
+import { dataService } from '@/lib/data-service';
+import type { Transaction } from '@/types';
 
 export function useTransactions() {
   const { user } = useAuthStore();
@@ -19,18 +19,8 @@ export function useTransactions() {
     try {
       setLoading(true);
       setError(null);
-      const userTransactions = await transactionService.getTransactions(user.id);
-      const formattedTransactions = userTransactions.map((tx) => ({
-        id: tx.id,
-        type: tx.type,
-        amount: tx.amount,
-        comment: tx.comment || '',
-        walletId: tx.wallet_id,
-        categoryId: tx.category_id,
-        date: tx.date,
-        userId: tx.user_id,
-      }));
-      setTransactions(formattedTransactions);
+      const userTransactions = await dataService.getTransactions(user.id);
+      setTransactions(userTransactions);
     } catch (err) {
       setError('Failed to fetch transactions');
       setTransactions([]);
@@ -39,37 +29,12 @@ export function useTransactions() {
     }
   };
 
-  const getTransactionsByDateRange = async (startDate: Date, endDate: Date) => {
-    if (!user?.id) return [];
-
-    try {
-      const transactionsInRange = await transactionService.getTransactionsByDateRange(
-        user.id,
-        startDate,
-        endDate
-      );
-      return transactionsInRange.map((tx) => ({
-        id: tx.id,
-        type: tx.type,
-        amount: tx.amount,
-        comment: tx.comment || '',
-        walletId: tx.wallet_id,
-        categoryId: tx.category_id,
-        date: tx.date,
-        userId: tx.user_id,
-      }));
-    } catch (err) {
-      console.error('Error fetching transactions by date range:', err);
-      return [];
-    }
-  };
-
   const getTransactionCountByWallet = async (walletId: number) => {
     if (!user?.id) return 0;
 
     try {
-      const allTransactions = await transactionService.getTransactions(user.id);
-      return allTransactions.filter(tx => tx.wallet_id === walletId).length;
+      const allTransactions = await dataService.getTransactions(user.id);
+      return allTransactions.filter(tx => tx.walletId === walletId).length;
     } catch (err) {
       console.error('Error getting transaction count by wallet:', err);
       return 0;
@@ -85,7 +50,6 @@ export function useTransactions() {
     loading,
     error,
     refetch: fetchTransactions,
-    getTransactionsByDateRange,
     getTransactionCountByWallet
   };
 }

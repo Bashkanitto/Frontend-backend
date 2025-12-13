@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWalletOperations } from '@/hooks/useWalletOperations';
-import { Wallet } from '@/lib/userDataSupabase';
+import type { Wallet } from '@/types';
 import {
   Wallet as WalletIcon,
   Banknote,
