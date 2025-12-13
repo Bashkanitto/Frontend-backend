@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore, Transaction } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserWallets, getUserCategories } from '@/lib/userData';
+import { getUserWallets, getUserCategories } from '@/lib/userDataSupabase';
 import { translations } from '@/lib/translations';
 import { currencySymbols } from '@/lib/currencyUtils';
 import { formatCurrency } from '@/lib/currencyUtils';
+import { deduplicateById } from '@/lib/utils';
 import { X } from 'lucide-react';
 import {
   Select,
@@ -53,8 +54,31 @@ export default function EditTransactionModal({
   );
   const [error, setError] = useState('');
 
-  const wallets = user ? getUserWallets(user.id) : [];
-  const categories = user ? getUserCategories(user.id) : [];
+  const [wallets, setWallets] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setWallets([]);
+      setCategories([]);
+      return;
+    }
+
+    const loadData = async () => {
+      try {
+        const [userWallets, userCategories] = await Promise.all([
+          getUserWallets(user.id),
+          getUserCategories(user.id)
+        ]);
+        setWallets(userWallets);
+        setCategories(userCategories);
+      } catch (error) {
+        console.error('Error loading data:', error);
+      }
+    };
+
+    loadData();
+  }, [user]);
 
   // Если транзакция не существует, не рендерим модалку
   if (!transaction) {
@@ -126,7 +150,7 @@ export default function EditTransactionModal({
 
   const handleDelete = () => {
     if (confirm('Are you sure you want to delete this transaction?')) {
-      deleteTransaction(transaction.id);
+      deleteTransaction(transaction.id, transaction.userId);
       closeModal('editTransaction');
     }
   };
@@ -258,7 +282,7 @@ export default function EditTransactionModal({
                   <SelectValue placeholder={t.selectCategory} />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
+                  {deduplicateById(categories).map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>

@@ -12,7 +12,10 @@ export const currencyNames = {
 
 export type CurrencyType = keyof typeof currencySymbols;
 
-export function formatCurrency(amount: number, currency: CurrencyType): string {
+export function formatCurrency(amount: number | undefined | null, currency: CurrencyType): string {
+  if (amount === undefined || amount === null || isNaN(amount)) {
+    amount = 0;
+  }
   const symbol = currencySymbols[currency];
   return `${symbol}${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

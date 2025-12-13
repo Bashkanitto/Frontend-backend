@@ -91,3 +91,24 @@ export function getCategoryIconComponent(iconName: string): React.ComponentType<
 export function getWalletIconComponent(iconName: string): React.ComponentType<{ className?: string }> {
   return walletIconMap[iconName] || WalletIcon;
 }
+
+/**
+ * Removes duplicate items from an array based on a key function
+ * @param array - The array to deduplicate
+ * @param keyFn - Function to extract the unique key from each item
+ * @returns Array with duplicates removed
+ */
+export function deduplicateBy<T>(array: T[], keyFn: (item: T) => string | number): T[] {
+  return Array.from(
+    new Map(array.map((item) => [keyFn(item), item])).values()
+  )
+}
+
+/**
+ * Removes duplicate items from an array based on the 'id' property
+ * @param array - The array to deduplicate (must have id property)
+ * @returns Array with duplicates removed
+ */
+export function deduplicateById<T extends { id: string | number }>(array: T[]): T[] {
+  return deduplicateBy(array, (item) => item.id)
+}

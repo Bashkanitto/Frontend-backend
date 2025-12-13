@@ -7,7 +7,9 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useModalStore } from '@/store/useModalStore';
-import { getUserWallets, getUserCategories } from '@/lib/userData';
+import { useWallets } from '@/hooks/useWallets';
+import { useCategories } from '@/hooks/useCategories';
+import { useTransactions } from '@/hooks/useTransactions';
 import { formatCurrency } from '@/lib/currencyUtils';
 import { translations } from '@/lib/translations';
 import {
@@ -18,33 +20,14 @@ import {
 
 export default function MainWalletPage() {
   const { user } = useAuthStore();
-  const { getUserTransactions, transactionUpdated } = useTransactionStore();
+  const { transactionUpdated } = useTransactionStore();
   const { currency, language } = useSettingsStore();
   const { openModal } = useModalStore();
   const t = translations[language];
 
-  // Состояние для принудительного обновления
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  useEffect(() => {
-    // Обновляем компонент при изменении транзакций
-    setRefreshKey((prev) => prev + 1);
-  }, [transactionUpdated]);
-
-  const transactions = useMemo(() => {
-    if (!user) return [];
-    return getUserTransactions(user.id);
-  }, [user, getUserTransactions, refreshKey]);
-
-  const wallets = useMemo(() => {
-    if (!user) return [];
-    return getUserWallets(user.id);
-  }, [user, refreshKey]);
-
-  const categories = useMemo(() => {
-    if (!user) return [];
-    return getUserCategories(user.id);
-  }, [user, refreshKey]);
+  const { wallets } = useWallets();
+  const { categories } = useCategories();
+  const { transactions } = useTransactions();
 
   const [insufficientFundsWarning, setInsufficientFundsWarning] =
     useState<string>('');

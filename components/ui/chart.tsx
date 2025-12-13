@@ -55,12 +55,9 @@ const ChartContainer = React.forwardRef<
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer>
-          <>
-            {React.Children.toArray(children).filter(React.isValidElement)}
-          </>
+        <RechartsPrimitive.ResponsiveContainer width="100%" height="100%">
+          {React.Children.toArray(children).filter(React.isValidElement)}
         </RechartsPrimitive.ResponsiveContainer>
-        
       </div>
     </ChartContext.Provider>
   );

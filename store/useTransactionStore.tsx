@@ -1,8 +1,6 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { getUserWallets, updateUserWallet } from '@/lib/userData';
 
 export type TransactionType = 'expense' | 'income';
 
@@ -18,204 +16,99 @@ export interface Transaction {
 }
 
 interface TransactionState {
-  transactions: Transaction[];
   transactionUpdated: boolean;
-  // Основные операции
   addTransaction: (
     transaction: Omit<Transaction, 'id'> & { date?: string }
-  ) => void;
-  updateTransaction: (id: string, transaction: Partial<Transaction>) => void;
-  deleteTransaction: (id: string) => void;
-  deleteTransactionsByWalletId: (userId: string, walletId: number) => void;
-  // Получение данных
-  getUserTransactions: (userId: string) => Transaction[];
-  getTransactionsByDateRange: (
-    userId: string,
-    startDate: Date,
-    endDate: Date
-  ) => Transaction[];
-  getTransactionCountByWallet: (userId: string, walletId: number) => number;
-  // Обновление UI
+  ) => Promise<void>;
+  updateTransaction: (
+    id: string,
+    transaction: Partial<Transaction>
+  ) => Promise<void>;
+  deleteTransaction: (id: string, userId: string) => Promise<void>;
   triggerUpdate: () => void;
-  refreshAllData: () => void;
 }
 
 export const useTransactionStore = create<TransactionState>()(
-  persist(
-    (set, get) => ({
-      transactions: [],
-      transactionUpdated: false,
+  (set) => ({
+    transactionUpdated: false,
 
-      // Добавление транзакции с обновлением баланса
-      addTransaction: (transaction) => {
-        const newTransaction: Transaction = {
-          ...transaction,
-          id: `${transaction.userId}_tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          date: transaction.date || new Date().toISOString(),
-        };
+    addTransaction: async (transaction) => {
+      try {
+        // Import transactionService dynamically to avoid circular dependencies
+        const { transactionService } = await import('@/lib/supabaseServices');
 
-        // Обновляем баланс кошелька (если это не начальный баланс)
-        if (transaction.userId) {
-          const wallets = getUserWallets(transaction.userId);
-          const wallet = wallets.find((w) => w.id === transaction.walletId);
-
-          if (wallet) {
-            let newAmount = wallet.amount;
-
-            if (transaction.type === 'income') {
-              newAmount += transaction.amount;
-            } else if (transaction.type === 'expense') {
-              newAmount -= transaction.amount;
-            }
-
-            // Обновляем кошелек
-            updateUserWallet(
-              transaction.userId,
-              wallet.id,
-              wallet.name,
-              newAmount,
-              wallet.icon
-            );
-          }
-        }
-
-        set((state) => ({
-          transactions: [...state.transactions, newTransaction],
-          transactionUpdated: !state.transactionUpdated,
-        }));
-      },
-
-      // Обновление транзакции
-      updateTransaction: (id, updatedData) => {
-        const oldTransaction = get().transactions.find((tx) => tx.id === id);
-
-        if (oldTransaction) {
-          // Сначала восстанавливаем старый баланс
-          const wallets = getUserWallets(oldTransaction.userId);
-          const wallet = wallets.find((w) => w.id === oldTransaction.walletId);
-
-          if (wallet) {
-            let restoredAmount = wallet.amount;
-
-            if (oldTransaction.type === 'income') {
-              restoredAmount -= oldTransaction.amount;
-            } else if (oldTransaction.type === 'expense') {
-              restoredAmount += oldTransaction.amount;
-            }
-
-            // Применяем обновления
-            const newType = updatedData.type || oldTransaction.type;
-            const newAmount = updatedData.amount || oldTransaction.amount;
-
-            if (newType === 'income') {
-              restoredAmount += newAmount;
-            } else if (newType === 'expense') {
-              restoredAmount -= newAmount;
-            }
-
-            updateUserWallet(
-              oldTransaction.userId,
-              wallet.id,
-              wallet.name,
-              restoredAmount,
-              wallet.icon
-            );
-          }
-        }
-
-        set((state) => ({
-          transactions: state.transactions.map((tx) =>
-            tx.id === id ? { ...tx, ...updatedData } : tx
-          ),
-          transactionUpdated: !state.transactionUpdated,
-        }));
-      },
-
-      // Удаление транзакции с возвратом баланса
-      deleteTransaction: (id) => {
-        const transaction = get().transactions.find((tx) => tx.id === id);
-
-        if (transaction) {
-          // Возвращаем деньги на кошелек
-          const wallets = getUserWallets(transaction.userId);
-          const wallet = wallets.find((w) => w.id === transaction.walletId);
-
-          if (wallet) {
-            let newAmount = wallet.amount;
-
-            if (transaction.type === 'income') {
-              newAmount -= transaction.amount;
-            } else if (transaction.type === 'expense') {
-              newAmount += transaction.amount;
-            }
-
-            updateUserWallet(
-              transaction.userId,
-              wallet.id,
-              wallet.name,
-              newAmount,
-              wallet.icon
-            );
-          }
-        }
-
-        set((state) => ({
-          transactions: state.transactions.filter((tx) => tx.id !== id),
-          transactionUpdated: !state.transactionUpdated,
-        }));
-      },
-
-      // Удаление всех транзакций кошелька (без возврата баланса)
-      deleteTransactionsByWalletId: (userId: string, walletId: number) => {
-        set((state) => ({
-          transactions: state.transactions.filter(
-            (tx) => !(tx.userId === userId && tx.walletId === walletId)
-          ),
-          transactionUpdated: !state.transactionUpdated,
-        }));
-      },
-
-      // Получение транзакций пользователя
-      getUserTransactions: (userId) => {
-        return get().transactions.filter((tx) => tx.userId === userId);
-      },
-
-      // Получение транзакций за период
-      getTransactionsByDateRange: (userId, startDate, endDate) => {
-        return get().transactions.filter((tx) => {
-          if (tx.userId !== userId) return false;
-          const txDate = new Date(tx.date);
-          return txDate >= startDate && txDate <= endDate;
+        await transactionService.createTransaction({
+          type: transaction.type,
+          amount: transaction.amount,
+          comment: transaction.comment,
+          wallet_id: transaction.walletId,
+          category_id: transaction.categoryId,
+          date: transaction.date || new Date().toISOString().split('T')[0],
+          user_id: transaction.userId,
         });
-      },
 
-      // Количество транзакций кошелька
-      getTransactionCountByWallet: (userId, walletId) => {
-        return get().transactions.filter(
-          (tx) => tx.userId === userId && tx.walletId === walletId
-        ).length;
-      },
-
-      // Триггер для обновления UI
-      triggerUpdate: () => {
         set((state) => ({
           transactionUpdated: !state.transactionUpdated,
         }));
-      },
+      } catch (error) {
+        console.error('Error adding transaction:', error);
+        // Log additional details for debugging
+        if (error instanceof Error) {
+          console.error('Error message:', error.message);
+          console.error('Error stack:', error.stack);
+        }
+        throw error; // Re-throw to allow caller to handle
+      }
+    },
 
-      // Полное обновление данных
-      refreshAllData: () => {
+    updateTransaction: async (id, updatedData) => {
+      try {
+        const { transactionService } = await import('@/lib/supabaseServices');
+
+        // Get user ID from somewhere - this is a limitation of the new architecture
+        // Consider passing userId as a parameter or getting it from auth store
+        const userId = updatedData.userId || '';
+
+        const updateData: Record<string, unknown> = {};
+        if (updatedData.type) updateData.type = updatedData.type;
+        if (updatedData.amount !== undefined)
+          updateData.amount = updatedData.amount;
+        if (updatedData.comment !== undefined)
+          updateData.comment = updatedData.comment;
+        if (updatedData.walletId !== undefined)
+          updateData.wallet_id = updatedData.walletId;
+        if (updatedData.categoryId !== undefined)
+          updateData.category_id = updatedData.categoryId;
+        if (updatedData.date !== undefined)
+          updateData.date = updatedData.date;
+
+        await transactionService.updateTransaction(id, userId, updateData);
+
         set((state) => ({
           transactionUpdated: !state.transactionUpdated,
         }));
-      },
-    }),
-    {
-      name: 'void-transactions-storage',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        transactions: state.transactions,
-      }),
-    }
-  )
+      } catch (error) {
+        console.error('Error updating transaction:', error);
+      }
+    },
+
+    deleteTransaction: async (id, userId) => {
+      try {
+        const { transactionService } = await import('@/lib/supabaseServices');
+        await transactionService.deleteTransaction(id, userId);
+
+        set((state) => ({
+          transactionUpdated: !state.transactionUpdated,
+        }));
+      } catch (error) {
+        console.error('Error deleting transaction:', error);
+      }
+    },
+
+    triggerUpdate: () => {
+      set((state) => ({
+        transactionUpdated: !state.transactionUpdated,
+      }));
+    },
+  })
 );

@@ -3,45 +3,28 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { useTransactionStore } from '@/store/useTransactionStore';
 import { useModalStore } from '@/store/useModalStore';
-import { getUserWallets, Wallet } from '@/lib/userData';
+import { useWallets } from '@/hooks/useWallets';
+import { useTransactions } from '@/hooks/useTransactions';
 import { WalletEditCard } from '@/components/WalletEditCard';
 import { Card } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/currencyUtils';
+import { formatCurrency, currencySymbols } from '@/lib/currencyUtils';
 import { useSearchParams } from 'next/navigation';
 import { formatDateTime, getWalletIconComponent } from '@/lib/utils';
-import { useMemo } from 'react';
 
 export default function WalletPage() {
   const { user } = useAuthStore();
   const { currency, language } = useSettingsStore();
-  const { getUserTransactions } = useTransactionStore();
   const { openModal } = useModalStore();
   const searchParams = useSearchParams();
   const openWalletId = searchParams.get('open');
 
-  const [wallets, setWallets] = useState<Wallet[]>([]);
-
-  useEffect(() => {
-    if (user?.id) {
-      const userWallets = getUserWallets(user.id);
-      setWallets(userWallets);
-    }
-  }, [user]);
+  const { wallets, refetch: refetchWallets } = useWallets();
+  const { transactions } = useTransactions();
 
   const handleUpdate = () => {
-    if (user?.id) {
-      const userWallets = getUserWallets(user.id);
-      setWallets(userWallets);
-    }
+    refetchWallets();
   };
-
-  const transactions = useMemo(() => {
-    if (!user) return [];
-    return getUserTransactions(user.id);
-  }, [user, getUserTransactions]);
-
   const recentTransactions = transactions
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 3);
@@ -67,6 +50,7 @@ export default function WalletPage() {
               key={wallet.id}
               wallet={wallet}
               iconName={wallet.icon}
+              currencySymbol={currencySymbols[currency as keyof typeof currencySymbols]}
               isOpen={wallet.id.toString() === openWalletId}
               onUpdate={handleUpdate}
             />

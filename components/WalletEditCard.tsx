@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { updateUserWallet, deleteUserWallet, Wallet } from '@/lib/userData';
-import { useTransactionStore } from '@/store/useTransactionStore';
+import { useWalletOperations } from '@/hooks/useWalletOperations';
+import { Wallet } from '@/lib/userDataSupabase';
 import {
   Wallet as WalletIcon,
   Banknote,
@@ -70,12 +70,8 @@ export function WalletEditCard({
   onUpdate,
 }: WalletEditCardProps) {
   const { user } = useAuthStore();
-  const {
-    deleteTransactionsByWalletId,
-    getTransactionCountByWallet,
-    triggerUpdate,
-  } = useTransactionStore();
-  const { currency, language } = useSettingsStore();
+  const { updateWallet, deleteWallet, getTransactionCountForWallet } = useWalletOperations();
+  const { currency } = useSettingsStore();
   const [isEditing, setIsEditing] = useState(isOpen);
   const [name, setName] = useState(wallet.name);
   const [selectedIcon, setSelectedIcon] = useState(wallet.icon);
@@ -84,11 +80,14 @@ export function WalletEditCard({
 
   // Получаем количество транзакций кошелька
   useEffect(() => {
-    if (user) {
-      const count = getTransactionCountByWallet(user.id, wallet.id);
-      setTransactionCount(count);
-    }
-  }, [user, wallet.id, getTransactionCountByWallet]);
+    const fetchTransactionCount = async () => {
+      if (user) {
+        const count = await getTransactionCountForWallet(wallet.id);
+        setTransactionCount(count);
+      }
+    };
+    fetchTransactionCount();
+  }, [user, wallet.id, getTransactionCountForWallet]);
 
   const IconComponent = iconMap[iconName as keyof typeof iconMap] || WalletIcon;
 
@@ -97,15 +96,11 @@ export function WalletEditCard({
     if (!user?.id) return;
 
     setIsEditing(false);
-    updateUserWallet(
-      user.id,
-      wallet.id,
-      name,
-      wallet.amount, // Сохраняем исходный баланс
-      selectedIcon
-    );
-    triggerUpdate();
-    onUpdate();
+
+    const success = await updateWallet(wallet.id, name, wallet.amount, selectedIcon);
+    if (success) {
+      onUpdate();
+    }
   };
 
   const handleDelete = async () => {
@@ -117,16 +112,12 @@ export function WalletEditCard({
       return;
     }
 
-    // Удаляем все транзакции кошелька
-    deleteTransactionsByWalletId(user.id, wallet.id);
-
-    // Удаляем кошелек
-    deleteUserWallet(user.id, wallet.id);
-
-    setIsEditing(false);
-    setShowDeleteConfirm(false);
-    triggerUpdate();
-    onUpdate();
+    const success = await deleteWallet(wallet.id);
+    if (success) {
+      setIsEditing(false);
+      setShowDeleteConfirm(false);
+      onUpdate();
+    }
   };
 
   const handleCancel = () => {

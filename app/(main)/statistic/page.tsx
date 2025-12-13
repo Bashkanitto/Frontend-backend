@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserCategories, getUserWallets } from '@/lib/userData';
+import { getUserCategories, getUserWallets, getUserTransactions } from '@/lib/userDataSupabase';
 import { formatCurrency } from '@/lib/currencyUtils';
 import { translations } from '@/lib/translations';
 import {
@@ -38,71 +38,94 @@ interface TooltipProps {
       value: number;
       percentage: number;
       date: string;
+      balance?: number;
     };
     value: number;
   }>;
   label?: string;
 }
 
-const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="bg-background border rounded-lg p-3 shadow-lg">
-        <p className="font-medium">{label || data.date}</p>
-        <p className="text-sm text-muted-foreground">
-          Balance: {formatCurrency(data.value, 'USD')}
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
-
-const PieTooltip = ({ active, payload }: TooltipProps) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="bg-background border rounded-lg p-3 shadow-lg">
-        <p className="font-medium">{data.name}</p>
-        <p className="text-sm text-muted-foreground">
-          Amount: {formatCurrency(data.value, 'USD')}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Percentage: {data.percentage}%
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
-
 export default function StatisticsPage() {
   const { user } = useAuthStore();
-  const { getUserTransactions, transactionUpdated } = useTransactionStore();
+  const { transactionUpdated } = useTransactionStore();
   const { currency, language } = useSettingsStore();
   const t = translations[language];
 
+  const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      const value = data.balance !== undefined ? data.balance : data.value;
+      return (
+        <div className="bg-background border rounded-lg p-3 shadow-lg">
+          <p className="font-medium">{label || data.date}</p>
+          <p className="text-sm text-muted-foreground">
+            Balance: {formatCurrency(value || 0, currency)}
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const PieTooltip = ({ active, payload }: Omit<TooltipProps, 'label'>) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="bg-background border rounded-lg p-3 shadow-lg">
+          <p className="font-medium">{data.name}</p>
+          <p className="text-sm text-muted-foreground">
+            Amount: {formatCurrency(data.value || 0, currency)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Percentage: {data.percentage || 0}%
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
   const [timePeriod, setTimePeriod] = useState<TimePeriod>('month');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [wallets, setWallets] = useState<any[]>([]);
 
+  // Update component when transactions change
   useEffect(() => {
     setRefreshKey((prev) => prev + 1);
   }, [transactionUpdated]);
 
-  const transactions = useMemo(() => {
-    if (!user) return [];
-    return getUserTransactions(user.id);
-  }, [user, getUserTransactions, refreshKey]);
+  // Load data when user changes
+  useEffect(() => {
+    if (!user) {
+      setTransactions([]);
+      setCategories([]);
+      setWallets([]);
+      return;
+    }
 
-  const categories = useMemo(() => {
-    if (!user) return [];
-    return getUserCategories(user.id);
-  }, [user, refreshKey]);
+    const loadData = async () => {
+      try {
+        const [userTransactions, userCategories, userWallets] =
+          await Promise.all([
+            getUserTransactions(user.id),
+            getUserCategories(user.id),
+            getUserWallets(user.id),
+          ]);
 
-  const wallets = useMemo(() => {
-    if (!user) return [];
-    return getUserWallets(user.id);
+        setTransactions(userTransactions);
+        setCategories(userCategories);
+        setWallets(userWallets);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setTransactions([]);
+        setCategories([]);
+        setWallets([]);
+      }
+    };
+
+    loadData();
   }, [user, refreshKey]);
 
   // Фильтрация транзакций по периоду

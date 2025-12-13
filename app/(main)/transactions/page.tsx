@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { useModalStore } from '@/store/useModalStore';
-import { getUserCategories, getUserWallets } from '@/lib/userData';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useCategories } from '@/hooks/useCategories';
+import { useWallets } from '@/hooks/useWallets';
 import { formatCurrency } from '@/lib/currencyUtils';
 import { translations } from '@/lib/translations';
 import { Search, Calendar, DollarSign, ArrowUp, ArrowDown } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   formatDateTime,
   getCategoryIconComponent,
   getWalletIconComponent,
+  deduplicateById,
 } from '@/lib/utils';
 
 type SortField = 'date' | 'amount';
@@ -30,31 +32,19 @@ type DateFilterType = 'all' | 'week' | 'month' | 'year';
 
 export default function TransactionsPage() {
   const { user } = useAuthStore();
-  const { getUserTransactions } = useTransactionStore();
   const { currency, language } = useSettingsStore();
   const { openModal } = useModalStore();
   const t = translations[language];
+
+  const { transactions } = useTransactions();
+  const { categories } = useCategories();
+  const { wallets } = useWallets();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortField>('date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
-
-  const transactions = useMemo(() => {
-    if (!user) return [];
-    return getUserTransactions(user.id);
-  }, [user, getUserTransactions]);
-
-  const categories = useMemo(() => {
-    if (!user) return [];
-    return getUserCategories(user.id);
-  }, [user]);
-
-  const wallets = useMemo(() => {
-    if (!user) return [];
-    return getUserWallets(user.id);
-  }, [user]);
 
   const filteredTransactions = useMemo(() => {
     const now = new Date();
@@ -179,7 +169,7 @@ export default function TransactionsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t.allTime}</SelectItem>
-                {categories.map((category) => (
+                {deduplicateById(categories).map((category) => (
                   <SelectItem key={category.id} value={category.id}>
                     {category.name}
                   </SelectItem>

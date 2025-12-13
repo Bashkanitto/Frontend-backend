@@ -1,4 +1,4 @@
-import { categoryService, walletService } from './supabaseServices';
+import { categoryService, walletService, transactionService } from './supabaseServices';
 
 export type Category = {
   id: string;
@@ -12,6 +12,17 @@ export type Wallet = {
   name: string;
   amount: number;
   icon: string;
+  userId: string;
+};
+
+export type Transaction = {
+  id: string;
+  type: 'expense' | 'income';
+  amount: number;
+  comment: string;
+  walletId: number;
+  categoryId?: string;
+  date: string;
   userId: string;
 };
 
@@ -30,7 +41,12 @@ export async function getUserCategories(userId: string): Promise<Category[]> {
       }));
     }
 
-    return categories.map(cat => ({
+    // Remove duplicates based on ID and name
+    const uniqueCategories = categories.filter((category, index, self) =>
+      index === self.findIndex((c) => c.id === category.id && c.name === category.name)
+    );
+
+    return uniqueCategories.map(cat => ({
       id: cat.id,
       name: cat.name,
       icon: cat.icon,
@@ -81,7 +97,12 @@ export async function getUserWallets(userId: string): Promise<Wallet[]> {
       }));
     }
 
-    return wallets.map(wallet => ({
+    // Remove duplicates based on ID and name
+    const uniqueWallets = wallets.filter((wallet, index, self) =>
+      index === self.findIndex((w) => w.id === wallet.id && w.name === wallet.name)
+    );
+
+    return uniqueWallets.map(wallet => ({
       id: wallet.id,
       name: wallet.name,
       amount: wallet.amount,
@@ -117,4 +138,24 @@ export async function updateUserWallet(userId: string, id: number, name: string,
 
 export async function deleteUserWallet(userId: string, id: number): Promise<void> {
   await walletService.deleteWallet(id, userId);
+}
+
+export async function getUserTransactions(userId: string): Promise<Transaction[]> {
+  try {
+    const transactions = await transactionService.getTransactions(userId);
+
+    return transactions.map(tx => ({
+      id: tx.id,
+      type: tx.type,
+      amount: tx.amount,
+      comment: tx.comment,
+      walletId: tx.wallet_id,
+      categoryId: tx.category_id,
+      date: tx.date,
+      userId: tx.user_id,
+    }));
+  } catch (error) {
+    console.error('Error getting user transactions:', error);
+    return [];
+  }
 }

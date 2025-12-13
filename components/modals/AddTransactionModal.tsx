@@ -5,11 +5,11 @@ import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTransactionStore } from '@/store/useTransactionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
-import { getUserWallets } from '@/lib/userData';
-import { getUserCategories } from '@/lib/userData';
+import { getUserWallets, getUserCategories } from '@/lib/userDataSupabase';
 import { translations } from '@/lib/translations';
 import { currencySymbols } from '@/lib/currencyUtils';
 import { formatCurrency } from '@/lib/currencyUtils';
+import { deduplicateById } from '@/lib/utils';
 import { X } from 'lucide-react';
 import {
   Select,
@@ -36,7 +36,7 @@ export default function AddTransactionModal() {
   const [selectedWallet, setSelectedWallet] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [transactionDate, setTransactionDate] = useState<string>(
-    new Date().toISOString().slice(0, 16)
+    new Date().toISOString().split('T')[0]
   );
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -47,17 +47,25 @@ export default function AddTransactionModal() {
 
   // Загружаем актуальные данные
   useEffect(() => {
-    if (user) {
-      const userWallets = getUserWallets(user.id);
-      const userCategories = getUserCategories(user.id);
-      setWallets(userWallets);
-      setCategories(userCategories);
+    const loadData = async () => {
+      if (user) {
+        try {
+          const userWallets = await getUserWallets(user.id);
+          const userCategories = await getUserCategories(user.id);
+          setWallets(userWallets);
+          setCategories(userCategories);
 
-      // Автоматически выбираем первый кошелек
-      if (userWallets.length > 0 && !selectedWallet) {
-        setSelectedWallet(userWallets[0].id.toString());
+          // Автоматически выбираем первый кошелек
+          if (userWallets.length > 0 && !selectedWallet) {
+            setSelectedWallet(userWallets[0].id.toString());
+          }
+        } catch (error) {
+          console.error('Error loading user data:', error);
+        }
       }
-    }
+    };
+
+    loadData();
   }, [user]);
 
   const validateAmount = (value: string): boolean => {
@@ -115,13 +123,13 @@ export default function AddTransactionModal() {
 
     try {
       // Добавляем транзакцию
-      addTransaction({
+      await addTransaction({
         type,
         amount: parseFloat(amount),
         comment,
         walletId: parseInt(selectedWallet),
         categoryId: type === 'expense' ? selectedCategory : undefined,
-        date: new Date(transactionDate).toISOString(),
+        date: transactionDate,
         userId: user!.id,
       });
 
@@ -137,10 +145,11 @@ export default function AddTransactionModal() {
         setComment('');
         setSelectedWallet(wallets.length > 0 ? wallets[0].id.toString() : '');
         setSelectedCategory('');
-        setTransactionDate(new Date().toISOString().slice(0, 16));
+        setTransactionDate(new Date().toISOString().split('T')[0]);
       }, 300);
     } catch (err) {
-      setError('Failed to add transaction');
+      console.error('Error in AddTransactionModal:', err);
+      setError(err instanceof Error ? err.message : 'Failed to add transaction');
       setLoading(false);
     }
   };
@@ -215,10 +224,10 @@ export default function AddTransactionModal() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="date">Date & Time *</Label>
+          <Label htmlFor="date">Date *</Label>
           <Input
             id="date"
-            type="datetime-local"
+            type="date"
             value={transactionDate}
             onChange={(e) => setTransactionDate(e.target.value)}
             className="w-full"
@@ -280,7 +289,7 @@ export default function AddTransactionModal() {
                   <SelectValue placeholder={t.selectCategory} />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
+                  {deduplicateById(categories).map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>

@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { useModalStore } from '@/store/useModalStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useTransactionStore } from '@/store/useTransactionStore';
-import { addUserWallet } from '@/lib/userData';
+import { useWalletOperations } from '@/hooks/useWalletOperations';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { translations } from '@/lib/translations';
 import { currencySymbols } from '@/lib/currencyUtils';
@@ -66,15 +65,13 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 export default function AddWalletModal() {
   const { closeModal } = useModalStore();
   const { user } = useAuthStore();
-  const { triggerUpdate } = useTransactionStore();
+  const { createWallet, loading, error: operationError } = useWalletOperations();
   const { language, currency } = useSettingsStore();
   const t = translations[language];
 
   const [walletName, setWalletName] = useState('');
   const [balance, setBalance] = useState('');
   const [selectedIcon, setSelectedIcon] = useState('Wallet');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const validateBalance = (value: string): boolean => {
     const numValue = parseFloat(value);
@@ -86,52 +83,32 @@ export default function AddWalletModal() {
   const handleBalanceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setBalance(value);
-    if (value && !validateBalance(value)) {
-      setError('Balance cannot be negative');
-    } else {
-      setError('');
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
 
     if (!user || !walletName || !balance) {
-      setError('Please fill all required fields');
-      setLoading(false);
       return;
     }
 
     if (!validateBalance(balance)) {
-      setError('Balance cannot be negative');
-      setLoading(false);
       return;
     }
 
-    try {
-      const balanceNum = parseFloat(balance);
+    const balanceNum = parseFloat(balance);
 
-      // Создаем кошелек с указанным балансом
-      // НЕ создаем транзакцию - это НАЧАЛЬНЫЙ БАЛАНС
-      addUserWallet(user.id, walletName, balanceNum, selectedIcon);
+    const success = await createWallet(walletName, balanceNum, selectedIcon);
 
-      // Обновляем все компоненты
-      triggerUpdate();
-
+    if (success) {
       // Закрываем модалку
       setTimeout(() => {
         closeModal('addWallet');
-        setLoading(false);
         // Сбрасываем форму
         setWalletName('');
         setBalance('');
         setSelectedIcon('Wallet');
       }, 300);
-    } catch (err) {
-      setError('Failed to add wallet. Please try again.');
-      setLoading(false);
     }
   };
 
@@ -154,9 +131,9 @@ export default function AddWalletModal() {
         </button>
       </div>
 
-      {error && (
+      {operationError && (
         <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
-          {error}
+          {operationError}
         </div>
       )}
 
